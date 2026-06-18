@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>MintCash — Demo Preview</title>
+<meta name="description" content="MintCash app demo web page — Play, Earn, Repeat" />
+<style>
+  html, body { margin:0; padding:0; background:#DDE9E2; }
+  #root-loading { min-height:100vh; display:flex; align-items:center; justify-content:center; font-family:-apple-system,sans-serif; color:#5B6B62; font-size:14px; }
+</style>
+
+<!-- Import map: load React, ReactDOM and lucide-react straight from a CDN as ES modules, no build step needed -->
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client?external=react",
+    "lucide-react": "https://esm.sh/lucide-react@0.383.0?external=react"
+  }
+}
+</script>
+
+<!-- Babel Standalone transpiles the JSX in the browser -->
+<script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+</head>
+<body>
+<div id="root"><div id="root-loading">Loading MintCash demo…</div></div>
+
+<script type="text/babel" data-type="module" data-presets="react">
+import React, { useState, useEffect, useRef } from "react";
+import ReactDOM from "react-dom/client";
+import {
+  Menu, Bell, Home as HomeIcon, Share2, Wallet, User, TrendingUp, Crown, Gift, Lock,
+  ChevronRight, ArrowLeft, Copy, Megaphone, Users, Star, MessageCircle,
+  Phone, HelpCircle, Eye, FileText, LogOut, Pencil, CheckCircle2, Circle,
+  Sprout, LayoutGrid, Send, Ticket, History, ShieldCheck, X, Sparkles, ShieldAlert,
+} from "lucide-react";
+
+
+/* ============================================================
+   MintCash — Play · Earn · Repeat
+   ============================================================ */
+const OFFERS = [
+  {
+    id: "upstox",
+    name: "Upstox",
+    tagline: "Stocks & Demat",
+    reward: 250,
+    image: null,
+    accent: "#5C2D91",
+    badges: ["High Reward", "Free Demat"],
+    goals: [
+      { label: "Launch the Upstox app", reward: 0 },
+      { label: "Complete registration + KYC", reward: 5 },
+      { label: "Open a free Demat account", reward: 150 },
+      { label: "Place your first trade", reward: 95 },
+    ],
+  },
+  {
+    id: "angelone",
+    name: "Angel One",
+    tagline: "Stocks & Mutual Funds",
+    reward: 300,
+    image: null,
+    accent: "#E63946",
+    badges: ["High Reward", "Easy KYC"],
+    goals: [
+      { label: "Launch the Angel One app", reward: 0 },
+      { label: "Complete registration + KYC", reward: 5 },
+      { label: "Open a Demat account", reward: 180 },
+      { label: "Place your first trade", reward: 115 },
+    ],
+  },
+  {
+    id: "groww",
+    name: "Groww",
+    tagline: "Stocks & Mutual Funds",
+    reward: 200,
+    image: null,
+    accent: "#00D09C",
+    badges: ["Trending", "Fast KYC"],
+    goals: [
+      { label: "Launch the Groww app", reward: 0 },
+      { label: "Register + verify your account", reward: 5 },
+      { label: "Open a free Demat account", reward: 120 },
+      { label: "Invest in your first stock / fund", reward: 75 },
+    ],
+  },
+  {
+    id: "dhan",
+    name: "Dhan",
+    tagline: "Trading & Investing",
+    reward: 275,
+    image: null,
+    accent: "#1B4DFF",
+    badges: ["High Reward", "4.5 star"],
+    goals: [
+      { label: "Launch the Dhan app", reward: 0 },
+      { label: "Complete registration + KYC", reward: 5 },
+      { label: "Open a Demat account", reward: 165 },
+      { label: "Place your first trade", reward: 105 },
+    ],
+  },
+];
+
+const MAX_REWARD = Math.max(...OFFERS.map((o) => o.reward));
+const MIN_WITHDRAWAL = 65;
+const REFERRAL_REWARD = 20;
+
+/* ------------------------------------------------------------
+   Device binding (one device = one number).
+   In this preview it is simulated in memory so you can see the
+   behaviour. In the REAL app this is enforced on the backend
+   using the Capacitor Device ID (see backend-changes.md).
+------------------------------------------------------------ */
+let __deviceLinkedPhone = null;
+const getLinkedPhone = () => __deviceLinkedPhone;
+const setLinkedPhone = (p) => { __deviceLinkedPhone = p; };
+
+// ==================== DESIGN TOKENS ====================
+const C = {
+  bg: "#EDF6F0",
+  surface: "#FFFFFF",
+  surfaceSoft: "#F3F9F5",
+  line: "#E2EEE7",
+  ink: "#0F1F18",
+  sub: "#5B6B62",
+  faint: "#93A69B",
+  primary: "#0FA968",
+  primaryDk: "#0B7A4B",
+  primaryLt: "#2FD08A",
+  mint: "#DBF5E7",
+  mintDeep: "#075B3C",
+  teal: "#0EA5A4",
+  indigo: "#5B5BF0",
+  blue: "#2563EB",
+  red: "#E23B4E",
+};
+
+const GLOBAL_CSS = `
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: #DDE9E2; }
+.mc-root { font-family: 'Plus Jakarta Sans', -apple-system, sans-serif; }
+::-webkit-scrollbar { display: none; }
+
+@keyframes mcFade { from { opacity:0; transform: translateY(10px);} to { opacity:1; transform:none;} }
+@keyframes mcSheet { from { transform: translateY(100%);} to { transform: translateY(0);} }
+@keyframes mcSlideR { from { transform: translateX(-100%);} to { transform: translateX(0);} }
+@keyframes mcPop { 0%{transform:scale(.85);opacity:0;} 100%{transform:scale(1);opacity:1;} }
+@keyframes mcFloat { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-9px);} }
+@keyframes mcDot { 0%,100%{opacity:.25;} 50%{opacity:1;} }
+@keyframes mcSpin { to { transform: rotate(360deg);} }
+
+.mc-fade { animation: mcFade .42s cubic-bezier(.22,1,.36,1) both; }
+.mc-card { transition: transform .16s ease, box-shadow .18s ease; }
+.mc-card:active { transform: scale(.985); }
+.mc-tile { transition: transform .1s ease, box-shadow .15s ease; }
+.mc-tile:active { transform: translateY(4px); }
+.mc-btn { transition: transform .12s ease, box-shadow .2s ease, opacity .2s; }
+.mc-btn:active { transform: scale(.97); }
+.mc-btn:disabled { opacity:.55; cursor:not-allowed; }
+.mc-input { transition: border-color .2s, box-shadow .2s; }
+.mc-input:focus { border-color:${C.primary} !important; box-shadow: 0 0 0 4px ${C.primary}22; }
+.mc-row { transition: background .15s; }
+.mc-row:active { background:${C.surfaceSoft}; }
+.mc-spin { animation: mcSpin .9s linear infinite; }
+@media (prefers-reduced-motion: reduce){ * { animation:none !important; } }
+`;
+
+const shadow = "0 1px 2px rgba(15,31,24,.05), 0 10px 30px rgba(15,31,24,.07)";
+const shadowSm = "0 1px 2px rgba(15,31,24,.05), 0 4px 14px rgba(15,31,24,.05)";
+const tileShadow = (dark) => `0 5px 0 ${dark}, 0 11px 18px rgba(15,31,24,.14)`;
+
+const S = {
+  app: { background: C.bg, minHeight: "100vh", color: C.ink, maxWidth: 440, margin: "0 auto", position: "relative", overflow: "hidden", boxShadow: "0 0 60px rgba(15,31,24,.12)" },
+  screen: { minHeight: "100vh", paddingBottom: 100 },
+  header: { background: "rgba(255,255,255,.78)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", borderBottom: `1px solid ${C.line}`, padding: "14px 18px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 100 },
+  iconBtn: { width: 42, height: 42, borderRadius: 14, background: C.surface, border: `1px solid ${C.line}`, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: shadowSm, color: C.ink },
+  input: { width: "100%", background: C.surface, border: `1.5px solid ${C.line}`, borderRadius: 16, padding: "16px 18px", color: C.ink, fontSize: 16, outline: "none", boxSizing: "border-box", fontFamily: "inherit", boxShadow: shadowSm },
+  btnPrimary: { width: "100%", background: `linear-gradient(135deg, ${C.primary}, ${C.primaryLt})`, border: "none", borderRadius: 16, padding: "17px", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer", boxShadow: "0 8px 22px rgba(15,169,104,.35)", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 },
+  sectionTitle: { fontSize: 17, fontWeight: 800, padding: "20px 18px 10px", display: "flex", alignItems: "center", justifyContent: "space-between" },
+  walletCard: { margin: "16px", background: "linear-gradient(140deg,#063D2A 0%,#0B7A4B 52%,#10A968 100%)", borderRadius: 24, padding: "22px", position: "relative", overflow: "hidden", boxShadow: "0 18px 40px rgba(7,70,48,.4)" },
+  badge: (c) => ({ display: "inline-flex", alignItems: "center", gap: 4, padding: "4px 11px", borderRadius: 999, fontSize: 11.5, fontWeight: 700, background: c === "green" ? C.mint : c === "red" ? "#FDE5E8" : c === "blue" ? "#E2ECFE" : C.surfaceSoft, color: c === "green" ? C.primaryDk : c === "red" ? C.red : c === "blue" ? C.blue : C.sub }),
+  statCard: { background: C.surface, border: `1px solid ${C.line}`, borderRadius: 18, padding: 16, boxShadow: shadowSm },
+};
+
+// Wordmark logo
+function Logo({ size = 20, light = false }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <div style={{ width: size + 12, height: size + 12, borderRadius: 11, background: light ? "rgba(255,255,255,.18)" : "linear-gradient(140deg,#0B7A4B,#2FD08A)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: light ? "none" : "0 6px 14px rgba(15,169,104,.35)" }}>
+        <Sprout size={size} color="#fff" strokeWidth={2.4} />
+      </div>
+      <div style={{ fontWeight: 800, fontSize: size, letterSpacing: -0.5, color: light ? "#fff" : C.ink }}>
+        Mint<span style={{ color: light ? "#BFF3D7" : C.primary }}>Cash</span>
+      </div>
+    </div>
+  );
+}
+
+function OfferThumb({ offer, radius = 18, size }) {
+  const st = { width: size || "100%", aspectRatio: "1", borderRadius: radius, overflow: "hidden", flexShrink: 0 };
+  if (offer.image) return <div style={st}><img src={offer.image} alt={offer.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div>;
+  return (
+    <div style={{ ...st, background: `linear-gradient(140deg, ${offer.accent}, ${offer.accent}bb)`, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 800, fontSize: 26 }}>
+      {offer.name.charAt(0)}
+    </div>
+  );
+}
+
+// ==================== EDIT PROFILE (fully editable) ====================
+function EditProfileScreen({ user, onSave, onBack }) {
+  const [name, setName] = useState(user.name || "");
+  const [email, setEmail] = useState(user.email || "");
+  const [upi, setUpi] = useState(user.upi || "");
+  const [photo, setPhoto] = useState(user.photo || null);
+  const fileRef = useRef(null);
+
+  const pickPhoto = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => setPhoto(reader.result);
+    reader.readAsDataURL(f);
+    e.target.value = ""; // allow re-picking the same file
+  };
+
+  const save = () => {
+    if (!name.trim()) return alert("Please enter your name");
+    onSave({ ...user, name: name.trim(), email: email.trim(), upi: upi.trim(), photo });
+  };
+
+  return (
+    <div style={S.screen} className="mc-fade">
+      <div style={{ ...S.header, justifyContent: "flex-start", gap: 14 }}>
+        <div className="mc-btn" onClick={onBack} style={{ cursor: "pointer", display: "flex" }}><ArrowLeft size={24} /></div>
+        <div style={{ fontSize: 18, fontWeight: 800 }}>Edit Profile</div>
+      </div>
+
+      <div style={{ textAlign: "center", padding: "30px 20px 6px" }}>
+        <label htmlFor="mc-photo-input" style={{ position: "relative", width: 100, margin: "0 auto", display: "block", cursor: "pointer" }}>
+          {photo ? (
+            <img src={photo} alt="profile" style={{ width: 100, height: 100, borderRadius: "50%", objectFit: "cover", boxShadow: "0 10px 24px rgba(15,169,104,.3)" }} />
+          ) : (
+            <div style={{ width: 100, height: 100, borderRadius: "50%", background: "linear-gradient(150deg,#0B7A4B,#2FD08A)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", boxShadow: "0 10px 24px rgba(15,169,104,.3)" }}>
+              <User size={50} />
+            </div>
+          )}
+          <span style={{ position: "absolute", bottom: 0, right: 0, width: 34, height: 34, borderRadius: "50%", background: C.primary, border: "3px solid #fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Pencil size={15} color="#fff" />
+          </span>
+        </label>
+        <input id="mc-photo-input" ref={fileRef} type="file" accept="image/*" onChange={pickPhoto} style={{ display: "none" }} />
+        <label htmlFor="mc-photo-input" style={{ display: "inline-block", marginTop: 12, color: C.primary, fontWeight: 700, fontSize: 14, cursor: "pointer" }}>Change Photo</label>
+      </div>
+
+      <div style={{ padding: "10px 16px" }}>
+        <Field label="Full Name">
+          <input className="mc-input" style={S.input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
+        </Field>
+        <Field label="Email (optional)">
+          <input className="mc-input" style={S.input} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" type="email" />
+        </Field>
+        <Field label="UPI ID (for withdrawals)">
+          <input className="mc-input" style={S.input} value={upi} onChange={(e) => setUpi(e.target.value)} placeholder="name@bank" />
+        </Field>
+        <Field label="Phone Number">
+          <input className="mc-input" style={{ ...S.input, background: C.surfaceSoft }} value={"+91 " + user.phone} disabled />
+          <div style={{ fontSize: 11, color: C.faint, marginTop: 4 }}>Your phone number is linked to this account and cannot be changed.</div>
+        </Field>
+        <Field label="Referral Code">
+          <input className="mc-input" style={{ ...S.input, background: C.surfaceSoft }} value={user.referCode} disabled />
+        </Field>
+        <button className="mc-btn" style={S.btnPrimary} onClick={save}>
+          <CheckCircle2 size={18} /> Save Changes
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, children }) {
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: C.sub, marginBottom: 6 }}>{label}</div>
+      {children}
+    </div>
+  );
+}
+
+// ==================== AUTH ====================
+function AuthScreen({ onLogin }) {
+  const [step, setStep] = useState("phone");
+  const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState("");
+  const [agree, setAgree] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState("");
+
+  const isValidIndian = /^[6-9]\d{9}$/.test(phone);
+
+  const sendOtp = () => {
+    setErr("");
+    if (phone.length !== 10 || !/^[6-9]/.test(phone)) {
+      return setErr("Please enter a valid 10-digit Indian mobile number (starting with 6, 7, 8 or 9).");
+    }
+    if (!agree) return setErr("Please accept the Terms & Privacy Policy to continue.");
+
+    // One device = one number (simulated in preview; enforced on backend in production)
+    const linked = getLinkedPhone();
+    if (linked && linked !== phone) {
+      return setErr("This device is already linked to another mobile number. You cannot sign up with a new number on the same device.");
+    }
+
+    setLoading(true);
+    setTimeout(() => { setLoading(false); setStep("otp"); }, 1100);
+  };
+
+  const verifyOtp = () => {
+    setErr("");
+    if (otp !== "1234") return setErr("Incorrect OTP. (Demo OTP: 1234)");
+    setLoading(true);
+    setTimeout(() => {
+      setLinkedPhone(phone);
+      setLoading(false);
+      onLogin({
+        id: Date.now(),
+        name: "New User",
+        phone,
+        photo: null,
+        email: "",
+        upi: "",
+        wallet: 0,
+        totalEarned: 0,
+        offersDone: 0,
+        referCode: "MINT" + Math.random().toString(36).slice(2, 6).toUpperCase(),
+      });
+    }, 900);
+  };
+
+  return (
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      <div style={{ background: "linear-gradient(160deg,#0B7A4B,#10A968 70%,#2FD08A)", padding: "54px 24px 40px", textAlign: "center", color: "#fff", position: "relative", overflow: "hidden" }}>
+        <div style={{ position: "absolute", top: -40, right: -30, width: 160, height: 160, borderRadius: "50%", background: "rgba(255,255,255,.08)" }} />
+        <Logo size={26} light />
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 14, background: "rgba(255,255,255,.16)", border: "1px solid rgba(255,255,255,.3)", borderRadius: 999, padding: "6px 14px", fontSize: 12, fontWeight: 700, color: "#fff", letterSpacing: 0.3 }}>
+          ⚡ Demo Preview — Ye app ka ek demo web page hai
+        </div>
+        <div className="mc-fade" style={{ fontSize: 30, fontWeight: 800, marginTop: 26, lineHeight: 1.15 }}>
+          Play Your Favourite<br />Games &amp; Offers
+        </div>
+        <div style={{ width: 150, height: 150, margin: "28px auto 6px", borderRadius: 32, background: "rgba(255,255,255,.14)", display: "flex", alignItems: "center", justifyContent: "center", animation: "mcFloat 2.6s ease-in-out infinite" }}>
+          <Sparkles size={68} color="#fff" strokeWidth={1.6} />
+        </div>
+      </div>
+
+      <div className="mc-fade" style={{ background: C.bg, marginTop: -22, borderRadius: "26px 26px 0 0", flex: 1, padding: "28px 22px" }}>
+        {step === "phone" ? (
+          <>
+            <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 14 }}>Enter your mobile number</div>
+            <div style={{ position: "relative" }}>
+              <div style={{ position: "absolute", left: 16, top: 16, fontSize: 16, fontWeight: 700, color: C.sub }}>+91</div>
+              <input
+                className="mc-input"
+                style={{ ...S.input, paddingLeft: 56 }}
+                placeholder="10-digit mobile number"
+                value={phone}
+                onChange={(e) => { setPhone(e.target.value.replace(/\D/g, "").slice(0, 10)); setErr(""); }}
+                onKeyDown={(e) => { if (e.key === "Enter" && !loading) sendOtp(); }}
+                type="tel"
+                inputMode="numeric"
+                enterKeyHint="send"
+              />
+              {isValidIndian && <CheckCircle2 size={20} color={C.primary} style={{ position: "absolute", right: 16, top: 18 }} />}
+            </div>
+            <div style={{ fontSize: 12, color: C.faint, marginTop: 6, marginLeft: 2 }}>Only Indian (+91) numbers are supported.</div>
+
+            <label style={{ display: "flex", alignItems: "center", gap: 10, margin: "16px 2px 12px", fontSize: 13.5, color: C.sub, cursor: "pointer" }}>
+              <span onClick={() => setAgree(!agree)} style={{ width: 22, height: 22, borderRadius: 7, flexShrink: 0, background: agree ? C.primary : C.surface, border: `1.5px solid ${agree ? C.primary : C.line}`, display: "flex", alignItems: "center", justifyContent: "center" }}>{agree && <CheckCircle2 size={15} color="#fff" />}</span>
+              By continuing, you agree to our <span style={{ color: C.primary, fontWeight: 600 }}>Terms &amp; Privacy Policy</span>
+            </label>
+
+            {err && <ErrorNote text={err} />}
+
+            <button className="mc-btn" style={S.btnPrimary} onClick={sendOtp} disabled={loading}>
+              {loading ? "Sending…" : "Get OTP & Start Earning"}
+            </button>
+          </>
+        ) : (
+          <>
+            <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 6 }}>Enter OTP</div>
+            <div style={{ fontSize: 13.5, color: C.sub, marginBottom: 16 }}>Sent to +91 {phone} · <span style={{ color: C.primary, fontWeight: 700 }}>Demo: 1234</span></div>
+            <input className="mc-input" style={{ ...S.input, textAlign: "center", fontSize: 30, letterSpacing: 14, fontWeight: 800 }} placeholder="----" value={otp} onChange={(e) => { setOtp(e.target.value.replace(/\D/g, "").slice(0, 4)); setErr(""); }} onKeyDown={(e) => { if (e.key === "Enter" && !loading) verifyOtp(); }} type="tel" inputMode="numeric" enterKeyHint="done" maxLength={4} />
+            {err && <div style={{ height: 6 }} />}
+            {err && <ErrorNote text={err} />}
+            <div style={{ height: 14 }} />
+            <button className="mc-btn" style={S.btnPrimary} onClick={verifyOtp} disabled={loading}>
+              {loading ? "Verifying…" : "Verify & Login"}
+            </button>
+            <button className="mc-btn" style={{ width: "100%", background: "transparent", border: "none", color: C.sub, padding: 14, fontSize: 14, fontWeight: 600, cursor: "pointer", marginTop: 6, fontFamily: "inherit" }} onClick={() => { setStep("phone"); setErr(""); }}>← Change number</button>
+          </>
+        )}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 7, marginTop: 18, fontSize: 13, color: C.sub }}>
+          <span style={{ width: 8, height: 8, borderRadius: "50%", background: C.primary }} /> Your data is safe and secure
+        </div>
+        <div style={{ textAlign: "center", marginTop: 10, fontSize: 11.5, color: C.faint }}>
+          This is a demo web page of the MintCash app, made for preview purposes only.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ErrorNote({ text }) {
+  return (
+    <div style={{ display: "flex", gap: 8, alignItems: "flex-start", background: "#FDE5E8", border: "1px solid #F6CFD5", color: C.red, borderRadius: 12, padding: "11px 13px", fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
+      <ShieldAlert size={17} style={{ flexShrink: 0, marginTop: 1 }} /> {text}
+    </div>
+  );
+}
+
+// ==================== DRAWER (fixed: X button, stays open, working items) ====================
+const INFO_PAGES = {
+  faq: {
+    title: "FAQ's",
+    body: [
+      ["What is the minimum withdrawal?", `You can withdraw once your balance reaches Rs ${MIN_WITHDRAWAL}.`],
+      ["How do I earn?", "Open an offer, tap Try Now, and complete the listed goals. Rewards are credited after verification."],
+      ["How much do I get per referral?", `You earn Rs ${REFERRAL_REWARD} for every friend who joins and completes an offer.`],
+      ["How long do withdrawals take?", "Approved withdrawals are usually transferred within 24–48 hours."],
+    ],
+  },
+  privacy: {
+    title: "Privacy Policy",
+    body: [
+      ["Your data", "We never sell your personal data to third parties."],
+      ["Phone number", "Your phone number is stored securely and used only for login and account verification."],
+      ["Wallet", "All wallet and transaction data is encrypted."],
+    ],
+  },
+  terms: {
+    title: "Terms & Conditions",
+    body: [
+      ["One account per user", "Only one account is allowed per person and per device."],
+      ["Fair use", "Fake or fraudulent submissions will result in a permanent ban."],
+      ["Withdrawals", `The minimum withdrawal amount is Rs ${MIN_WITHDRAWAL}.`],
+    ],
+  },
+  contact: {
+    title: "Contact Us",
+    body: [
+      ["Email", "support@mintcash.app"],
+      ["Phone", "+91 70274 400XX"],
+      ["Support hours", "Mon–Sat, 10 AM – 7 PM"],
+    ],
+  },
+};
+
+function Drawer({ user, onClose, onNav, onLogout, onEdit }) {
+  const [view, setView] = useState("menu"); // "menu" | info key | "feedback" | "rate"
+  const [feedback, setFeedback] = useState("");
+  const [rating, setRating] = useState(0);
+
+  const Item = ({ icon, label, onClick, danger }) => (
+    <div className="mc-row" onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 16, padding: "15px 4px", cursor: "pointer", borderBottom: `1px solid ${C.line}` }}>
+      <span style={{ color: danger ? C.red : C.primary }}>{icon}</span>
+      <span style={{ fontSize: 15.5, fontWeight: 600, color: danger ? C.red : C.ink, flex: 1 }}>{label}</span>
+      {!danger && <ChevronRight size={18} color={C.faint} />}
+    </div>
+  );
+
+  // ---- Sub views (drawer stays open; back returns to menu) ----
+  const SubHeader = ({ title }) => (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
+      <div className="mc-btn" onClick={() => setView("menu")} style={{ ...S.iconBtn, width: 38, height: 38, cursor: "pointer" }}><ArrowLeft size={18} /></div>
+      <div style={{ fontSize: 18, fontWeight: 800 }}>{title}</div>
+    </div>
+  );
+
+  let content;
+  if (INFO_PAGES[view]) {
+    const page = INFO_PAGES[view];
+    content = (
+      <div className="mc-fade">
+        <SubHeader title={page.title} />
+        {page.body.map(([q, a], i) => (
+          <div key={i} style={{ background: C.surfaceSoft, borderRadius: 14, padding: 14, marginBottom: 10 }}>
+            <div style={{ fontSize: 14, fontWeight: 800 }}>{q}</div>
+            <div style={{ fontSize: 13.5, color: C.sub, marginTop: 4 }}>{a}</div>
+          </div>
+        ))}
+      </div>
+    );
+  } else if (view === "feedback") {
+    content = (
+      <div className="mc-fade">
+        <SubHeader title="Feedback" />
+        <div style={{ fontSize: 13.5, color: C.sub, marginBottom: 10 }}>Tell us how we can improve MintCash.</div>
+        <textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="Write your feedback…" style={{ width: "100%", minHeight: 120, border: `1.5px solid ${C.line}`, borderRadius: 14, padding: 14, fontSize: 14, fontFamily: "inherit", outline: "none", resize: "none" }} />
+        <button className="mc-btn" style={{ ...S.btnPrimary, marginTop: 12 }} onClick={() => { alert("Thank you! Your feedback has been submitted."); setFeedback(""); setView("menu"); }}>Submit Feedback</button>
+      </div>
+    );
+  } else if (view === "rate") {
+    content = (
+      <div className="mc-fade">
+        <SubHeader title="Rate Us" />
+        <div style={{ textAlign: "center", padding: "10px 0 20px" }}>
+          <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 16 }}>Enjoying MintCash?</div>
+          <div style={{ display: "flex", justifyContent: "center", gap: 8 }}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <Star key={n} size={38} onClick={() => setRating(n)} style={{ cursor: "pointer" }} color={n <= rating ? "#F5A623" : C.line} fill={n <= rating ? "#F5A623" : "none"} />
+            ))}
+          </div>
+          <button className="mc-btn" style={{ ...S.btnPrimary, marginTop: 24 }} disabled={!rating} onClick={() => { alert(`Thanks for rating us ${rating} star${rating > 1 ? "s" : ""}!`); setView("menu"); }}>Submit Rating</button>
+        </div>
+      </div>
+    );
+  } else {
+    // ---- main menu ----
+    content = (
+      <>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14, flex: 1 }}>
+            <div style={{ position: "relative" }}>
+              {user.photo ? (
+                <img src={user.photo} alt="" style={{ width: 56, height: 56, borderRadius: "50%", objectFit: "cover" }} />
+              ) : (
+                <div style={{ width: 56, height: 56, borderRadius: "50%", background: C.mint, display: "flex", alignItems: "center", justifyContent: "center", color: C.primaryDk }}><User size={28} /></div>
+              )}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 17, fontWeight: 800 }}>Hi, {user.name}</div>
+              <div style={{ fontSize: 13.5, color: C.faint }}>+91 {user.phone}</div>
+            </div>
+          </div>
+          <div style={{ ...S.iconBtn, cursor: "pointer" }} onClick={() => { onClose(); onEdit(); }}><Pencil size={16} /></div>
+        </div>
+
+        <div style={{ height: 18 }} />
+        <Item icon={<HomeIcon size={21} />} label="Home" onClick={() => { onNav("home"); onClose(); }} />
+        <Item icon={<LayoutGrid size={21} />} label="All Offers" onClick={() => { onNav("offers"); onClose(); }} />
+
+        {/* Telegram */}
+        <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "16px 0", background: "#E8F6FE", borderRadius: 14, padding: "12px 14px" }}>
+          <div style={{ width: 38, height: 38, borderRadius: "50%", background: "#2AABEE", display: "flex", alignItems: "center", justifyContent: "center" }}><Send size={20} color="#fff" /></div>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 14, fontWeight: 700 }}>Get Exclusive Offers!</div>
+            <div style={{ fontSize: 12, color: C.sub }}>Join our Telegram channel</div>
+          </div>
+          <button className="mc-btn" onClick={() => alert("Opening Telegram…")} style={{ background: "#2AABEE", color: "#fff", border: "none", borderRadius: 10, padding: "8px 14px", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit" }}>Join</button>
+        </div>
+
+        <div style={{ fontSize: 12, fontWeight: 800, color: C.faint, letterSpacing: ".08em", margin: "8px 0 2px" }}>MY ACCOUNT</div>
+        <Item icon={<Wallet size={21} />} label="Wallet" onClick={() => { onNav("wallet"); onClose(); }} />
+        <Item icon={<Gift size={21} />} label="Refer & Earn" onClick={() => { onNav("share"); onClose(); }} />
+
+        <div style={{ fontSize: 12, fontWeight: 800, color: C.faint, letterSpacing: ".08em", margin: "20px 0 2px" }}>MORE</div>
+        <Item icon={<Star size={21} />} label="Rate Us" onClick={() => setView("rate")} />
+        <Item icon={<MessageCircle size={21} />} label="Feedback" onClick={() => setView("feedback")} />
+        <Item icon={<Phone size={21} />} label="Contact Us" onClick={() => setView("contact")} />
+        <Item icon={<HelpCircle size={21} />} label="FAQ's" onClick={() => setView("faq")} />
+        <Item icon={<Eye size={21} />} label="Privacy Policy" onClick={() => setView("privacy")} />
+        <Item icon={<FileText size={21} />} label="Terms & Conditions" onClick={() => setView("terms")} />
+        <Item icon={<LogOut size={21} />} label="Log Out" danger onClick={onLogout} />
+      </>
+    );
+  }
+
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 400, maxWidth: 440, margin: "0 auto" }}>
+      {/* tap outside to close */}
+      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(15,31,24,.4)" }} />
+      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "86%", maxWidth: 350, background: C.surface, overflowY: "auto", animation: "mcSlideR .3s cubic-bezier(.22,1,.36,1)", padding: "18px 20px 40px" }}>
+        {/* close (X) button */}
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 6 }}>
+          <div className="mc-btn" onClick={onClose} style={{ ...S.iconBtn, width: 36, height: 36, cursor: "pointer" }}><X size={18} /></div>
+        </div>
+        {content}
+      </div>
+    </div>
+  );
+}
+
+// ==================== HOME ====================
+function Home({ user, onMenu, onOpenOffers, onOpenOffer }) {
+  const tiles = [
+    { label: "Invest & Earn", icon: <TrendingUp size={26} color="#fff" />, c: ["#0FA968", "#0B7A4B"], dark: "#086B41" },
+    { label: "Share & Earn", icon: <Share2 size={26} color="#fff" />, c: ["#8B5CF6", "#6D28D9"], dark: "#5B21B6" },
+    { label: "Prime Offers", icon: <Crown size={26} color="#fff" />, c: ["#3B82F6", "#2563EB"], dark: "#1D4ED8" },
+  ];
+
+  return (
+    <div style={S.screen} className="mc-fade">
+      <div style={S.header}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={S.iconBtn} onClick={onMenu}><Menu size={20} /></div>
+          <Logo size={19} />
+        </div>
+        <div style={{ ...S.iconBtn, position: "relative" }}>
+          <Bell size={19} />
+          <span style={{ position: "absolute", top: 9, right: 10, width: 8, height: 8, borderRadius: "50%", background: C.red, border: "2px solid #fff" }} />
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, padding: "16px 16px 8px" }}>
+        {tiles.map((t) => (
+          <div key={t.label} className="mc-tile" onClick={onOpenOffers} style={{ background: `linear-gradient(150deg, ${t.c[0]}, ${t.c[1]})`, borderRadius: 18, padding: "18px 8px 16px", textAlign: "center", cursor: "pointer", boxShadow: tileShadow(t.dark) }}>
+            <div style={{ marginBottom: 8 }}>{t.icon}</div>
+            <div style={{ color: "#fff", fontSize: 12, fontWeight: 700, lineHeight: 1.2 }}>{t.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ margin: "10px 16px 4px", borderRadius: 22, padding: 22, background: "linear-gradient(135deg,#063D2A,#0B7A4B)", color: "#fff", position: "relative", overflow: "hidden", boxShadow: shadow }}>
+        <div style={{ position: "absolute", top: -30, right: -20, width: 130, height: 130, borderRadius: "50%", background: "rgba(255,255,255,.08)" }} />
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: C.primaryLt, letterSpacing: ".04em" }}>NEW · INVESTMENT OFFERS</div>
+        <div style={{ fontSize: 22, fontWeight: 800, marginTop: 6, lineHeight: 1.2 }}>Complete goals.<br />Earn up to Rs {MAX_REWARD}.</div>
+        <button className="mc-btn" onClick={onOpenOffers} style={{ marginTop: 14, background: "#fff", color: C.primaryDk, border: "none", borderRadius: 12, padding: "11px 20px", fontWeight: 800, fontSize: 14, cursor: "pointer", fontFamily: "inherit" }}>Explore offers</button>
+      </div>
+
+      <div style={S.sectionTitle}>
+        <span style={{ display: "flex", alignItems: "center", gap: 8 }}><TrendingUp size={18} color={C.primary} /> Investment Offers</span>
+        <span style={{ fontSize: 13, color: C.primary, fontWeight: 700, cursor: "pointer" }} onClick={onOpenOffers}>See All</span>
+      </div>
+
+      <div style={{ display: "flex", gap: 12, overflowX: "auto", padding: "4px 16px 10px" }}>
+        {OFFERS.map((o) => (
+          <div key={o.id} className="mc-card" onClick={() => onOpenOffer(o)} style={{ flexShrink: 0, width: 168, background: C.surface, borderRadius: 18, overflow: "hidden", cursor: "pointer", boxShadow: shadowSm, border: `1px solid ${C.line}` }}>
+            <div style={{ position: "relative" }}>
+              <OfferThumb offer={o} radius={0} />
+              <div style={{ position: "absolute", top: 8, left: 8, ...S.badge("green"), background: C.primary, color: "#fff" }}>High Reward</div>
+            </div>
+            <div style={{ padding: "10px 12px 12px" }}>
+              <div style={{ fontSize: 14.5, fontWeight: 700 }}>{o.name}</div>
+              <div style={{ fontSize: 12, color: C.faint }}>{o.tagline}</div>
+              <div style={{ fontSize: 15, fontWeight: 800, color: C.primary, marginTop: 6 }}>Earn Rs {o.reward}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div style={S.sectionTitle}>
+        <span style={{ display: "flex", alignItems: "center", gap: 8 }}><Crown size={18} color={C.primary} /> All Offers</span>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, padding: "4px 16px" }}>
+        {OFFERS.map((o) => (
+          <div key={o.id} className="mc-card" onClick={() => onOpenOffer(o)} style={{ background: C.surface, borderRadius: 18, overflow: "hidden", cursor: "pointer", boxShadow: shadowSm, border: `1px solid ${C.line}` }}>
+            <div style={{ position: "relative" }}>
+              <OfferThumb offer={o} radius={0} />
+              <div style={{ position: "absolute", top: 8, left: 8, ...S.badge("green"), background: C.primary, color: "#fff" }}>High Reward</div>
+            </div>
+            <div style={{ padding: "10px 12px 12px" }}>
+              <div style={{ fontSize: 14.5, fontWeight: 700 }}>{o.name}</div>
+              <div style={{ fontSize: 12, color: C.faint }}>{o.tagline}</div>
+              <div style={{ fontSize: 15, fontWeight: 800, color: C.primary, marginTop: 6 }}>Earn Rs {o.reward}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ==================== OFFERS LIST ====================
+function OffersList({ onBack, onOpen }) {
+  const [tab, setTab] = useState("active");
+  return (
+    <div style={S.screen} className="mc-fade">
+      <div style={{ background: "linear-gradient(135deg,#0B7A4B,#10A968)", padding: "16px 18px 18px", color: "#fff" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div className="mc-btn" onClick={onBack} style={{ cursor: "pointer", display: "flex" }}><ArrowLeft size={24} color="#fff" /></div>
+          <div style={{ fontSize: 20, fontWeight: 800 }}>Investment Offers</div>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 16, background: "rgba(255,255,255,.14)", borderRadius: 14, padding: "12px 16px" }}>
+          {[["Launch", "01"], ["Complete goals", "02"], ["Get paid", "03"]].map(([t, n], i) => (
+            <div key={i} style={{ textAlign: "center", flex: 1 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#BFF3D7" }}>STEP {n}</div>
+              <div style={{ fontSize: 12, fontWeight: 600, marginTop: 2 }}>{t}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ display: "flex", gap: 8, padding: "16px 16px 8px" }}>
+        {[["active", `Active Offers (${OFFERS.length})`], ["tried", "Tried Offers (0)"]].map(([id, label]) => (
+          <button key={id} className="mc-btn" onClick={() => setTab(id)} style={{ flex: 1, padding: "11px", borderRadius: 999, border: "none", cursor: "pointer", fontWeight: 700, fontSize: 13.5, fontFamily: "inherit", background: tab === id ? C.primary : C.surface, color: tab === id ? "#fff" : C.sub, boxShadow: tab === id ? "none" : shadowSm }}>{label}</button>
+        ))}
+      </div>
+
+      {tab === "tried" ? (
+        <div style={{ textAlign: "center", padding: "60px 20px", color: C.faint }}>
+          <History size={40} color={C.faint} />
+          <div style={{ marginTop: 12, fontSize: 14 }}>You haven't tried any offers yet</div>
+        </div>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, padding: "4px 16px" }}>
+          {OFFERS.map((o) => (
+            <div key={o.id} className="mc-card" onClick={() => onOpen(o)} style={{ background: C.surface, borderRadius: 18, overflow: "hidden", cursor: "pointer", boxShadow: shadowSm, border: `1px solid ${C.line}` }}>
+              <div style={{ position: "relative" }}>
+                <OfferThumb offer={o} radius={0} />
+                <div style={{ position: "absolute", top: 8, left: 8, ...S.badge("green"), background: C.primary, color: "#fff" }}>High Reward</div>
+              </div>
+              <div style={{ padding: "10px 12px 12px" }}>
+                <div style={{ fontSize: 14.5, fontWeight: 700 }}>{o.name}</div>
+                <div style={{ fontSize: 12, color: C.faint }}>{o.tagline}</div>
+                <div style={{ fontSize: 15, fontWeight: 800, color: C.primary, marginTop: 6 }}>Earn Rs {o.reward}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==================== OFFER DETAIL (with Try Now timer + device record) ====================
+function OfferDetail({ offer, user, onBack }) {
+  const [trying, setTrying] = useState(false);
+  const [count, setCount] = useState(0);
+
+  const startTry = () => {
+    const SECONDS = 7; // 5–10s window while device/IP is recorded on the backend
+    setTrying(true);
+    setCount(SECONDS);
+
+    /* In the REAL app, call your backend here to record this attempt
+       against the user's device ID + IP (anti-fraud). Example:
+       api.offerAttempt(offer.id, deviceId)  -> POST /api/offers/:id/attempt
+       The backend stores { userId, offerId, ip, deviceId, ts }. */
+
+    let n = SECONDS;
+    const t = setInterval(() => {
+      n -= 1;
+      setCount(n);
+      if (n <= 0) {
+        clearInterval(t);
+        setTrying(false);
+        alert(`Verified! Opening ${offer.name}. Complete the goals to earn your reward.`);
+      }
+    }, 1000);
+  };
+
+  return (
+    <div style={S.screen} className="mc-fade">
+      <div style={{ ...S.header, justifyContent: "flex-start", gap: 14 }}>
+        <div className="mc-btn" onClick={onBack} style={{ cursor: "pointer", display: "flex" }}><ArrowLeft size={24} /></div>
+        <OfferThumb offer={offer} size={44} radius={12} />
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 17, fontWeight: 800 }}>{offer.name}</div>
+          <div style={{ fontSize: 12.5, color: C.faint }}>{offer.tagline}</div>
+        </div>
+        <div style={{ textAlign: "right" }}>
+          <div style={{ fontSize: 11, color: C.faint }}>Reward</div>
+          <div style={{ fontSize: 16, fontWeight: 800, color: C.primary }}>Rs {offer.reward}</div>
+        </div>
+      </div>
+
+      <div style={{ margin: "16px", borderRadius: 20, overflow: "hidden", position: "relative", boxShadow: shadow }}>
+        <div style={{ background: `linear-gradient(135deg, ${offer.accent}, ${offer.accent}cc)`, padding: "26px 22px", color: "#fff" }}>
+          <div style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.2 }}>Complete goals &amp; earn rewards</div>
+          <div style={{ fontSize: 13, opacity: .85, marginTop: 6 }}>{offer.name} · {offer.tagline}</div>
+        </div>
+        <div style={{ display: "flex", background: "#0F1F18", color: "#fff" }}>
+          {offer.badges.map((b, i) => (
+            <div key={i} style={{ flex: 1, textAlign: "center", padding: "12px 6px", fontSize: 12.5, fontWeight: 600, borderLeft: i ? "1px solid rgba(255,255,255,.12)" : "none" }}>{b}</div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ ...S.sectionTitle, paddingBottom: 4 }}><span style={{ display: "flex", alignItems: "center", gap: 8 }}><CheckCircle2 size={18} color={C.primary} /> Goals</span></div>
+      <div style={{ padding: "4px 16px" }}>
+        {offer.goals.map((g, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 14, background: C.surface, border: `1px solid ${C.line}`, borderRadius: 16, padding: "16px", marginBottom: 10, boxShadow: shadowSm }}>
+            <Circle size={22} color={C.faint} />
+            <div style={{ flex: 1, fontSize: 14.5, fontWeight: 600 }}>{g.label}</div>
+            {g.reward > 0 && <div style={{ border: `1.5px solid ${C.primary}`, color: C.primaryDk, borderRadius: 10, padding: "6px 12px", fontSize: 13, fontWeight: 800, background: C.mint }}>Rs {g.reward}</div>}
+          </div>
+        ))}
+      </div>
+
+      <div style={{ padding: "8px 16px 20px" }}>
+        <button className="mc-btn" style={S.btnPrimary} onClick={startTry} disabled={trying}>Try Now <ChevronRight size={20} /></button>
+      </div>
+
+      {/* Try Now timer overlay (device/IP being recorded) */}
+      {trying && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 500, maxWidth: 440, margin: "0 auto", background: "rgba(15,31,24,.55)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div className="mc-fade" style={{ background: C.surface, borderRadius: 24, padding: "34px 28px", textAlign: "center", width: "80%", maxWidth: 320, boxShadow: shadow }}>
+            <div style={{ position: "relative", width: 84, height: 84, margin: "0 auto 18px" }}>
+              <div className="mc-spin" style={{ width: 84, height: 84, borderRadius: "50%", border: `5px solid ${C.mint}`, borderTopColor: C.primary }} />
+              <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, fontWeight: 800, color: C.primaryDk }}>{count}</div>
+            </div>
+            <div style={{ fontSize: 16, fontWeight: 800 }}>Verifying your device…</div>
+            <div style={{ fontSize: 13.5, color: C.sub, marginTop: 8 }}>Please wait while we secure your session. Do not close the app.</div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 14, fontSize: 12, color: C.faint }}>
+              <ShieldCheck size={14} color={C.primary} /> Anti-fraud check in progress
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ==================== SHARE & EARN ====================
+function ShareEarn({ user, onMenu }) {
+  const steps = [
+    { icon: <Megaphone size={22} color={C.primaryDk} />, t: "Invite friends with your referral code" },
+    { icon: <Gift size={22} color={C.primaryDk} />, t: `Friends join and grab a Rs ${REFERRAL_REWARD} bonus instantly` },
+    { icon: <Users size={22} color={C.primaryDk} />, t: "You earn when they complete an offer & withdraw" },
+  ];
+  return (
+    <div style={S.screen} className="mc-fade">
+      <div style={S.header}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={S.iconBtn} onClick={onMenu}><Menu size={20} /></div>
+          <div style={{ fontSize: 18, fontWeight: 800 }}>Share &amp; Earn</div>
+        </div>
+      </div>
+
+      <div style={{ textAlign: "center", padding: "20px 22px 0" }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: C.primary }}>Refer your friends</div>
+        <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.15, marginTop: 4 }}><span style={{ color: C.primary }}>Rs {REFERRAL_REWARD}</span> per referral,<br />unlimited earnings</div>
+        <div style={{ width: 150, height: 150, margin: "20px auto", borderRadius: 34, background: "linear-gradient(150deg,#0B7A4B,#2FD08A)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 16px 34px rgba(15,169,104,.3)" }}><Gift size={70} color="#fff" strokeWidth={1.6} /></div>
+      </div>
+
+      <div style={{ margin: "0 18px", background: C.primary, borderRadius: 18, padding: 8, display: "flex", gap: 8, alignItems: "center" }}>
+        <div style={{ flex: 1, background: "#fff", borderRadius: 12, padding: "14px 16px", fontWeight: 800, fontSize: 17, color: C.primaryDk, letterSpacing: 1 }}>{user.referCode}</div>
+        <button className="mc-btn" onClick={() => alert("Referral code copied!")} style={{ width: 50, height: 50, borderRadius: 12, background: "rgba(255,255,255,.2)", border: "none", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><Copy size={20} color="#fff" /></button>
+        <button className="mc-btn" onClick={() => alert("Opening share sheet…")} style={{ width: 50, height: 50, borderRadius: 12, background: "rgba(255,255,255,.2)", border: "none", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><Share2 size={20} color="#fff" /></button>
+      </div>
+
+      <div style={{ padding: "16px 18px 0" }}>
+        <button className="mc-btn" style={S.btnPrimary} onClick={() => alert("Sharing your referral link…")}><Share2 size={18} /> Refer Now</button>
+      </div>
+
+      <div style={{ margin: "18px 16px", background: C.surface, border: `1px solid ${C.line}`, borderRadius: 20, padding: "6px 16px", boxShadow: shadowSm }}>
+        {steps.map((s, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 0", borderBottom: i < 2 ? `1px solid ${C.line}` : "none" }}>
+            <div style={{ width: 44, height: 44, borderRadius: 13, background: C.mint, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{s.icon}</div>
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 800, color: C.faint }}>STEP {i + 1}</div>
+              <div style={{ fontSize: 14, fontWeight: 600, marginTop: 1 }}>{s.t}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ==================== WALLET ====================
+function WalletScreen({ user, onMenu }) {
+  const SubWallet = ({ icon, title }) => (
+    <div style={{ flex: 1, background: C.surface, border: `1px solid ${C.line}`, borderRadius: 20, overflow: "hidden", boxShadow: shadowSm }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 14px", background: C.surfaceSoft }}>
+        <div style={{ width: 38, height: 38, borderRadius: "50%", background: C.mint, display: "flex", alignItems: "center", justifyContent: "center", color: C.primaryDk }}>{icon}</div>
+        <div style={{ fontSize: 14.5, fontWeight: 800 }}>{title}</div>
+      </div>
+      <div style={{ padding: "14px 16px" }}>
+        <div style={{ fontSize: 20, fontWeight: 800 }}>Rs 0</div>
+        <div style={{ fontSize: 12, color: C.faint }}>Approved Reward</div>
+        <div style={{ height: 1, background: C.line, margin: "12px 0" }} />
+        <div style={{ fontSize: 20, fontWeight: 800 }}>Rs 0</div>
+        <div style={{ fontSize: 12, color: C.faint }}>Pending Reward</div>
+      </div>
+    </div>
+  );
+  return (
+    <div style={S.screen} className="mc-fade">
+      <div style={S.header}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={S.iconBtn} onClick={onMenu}><Menu size={20} /></div>
+          <div style={{ fontSize: 18, fontWeight: 800 }}>Wallet</div>
+        </div>
+      </div>
+
+      <div style={S.walletCard}>
+        <div style={{ position: "absolute", top: -40, right: -30, width: 150, height: 150, borderRadius: "50%", background: "rgba(255,255,255,.06)" }} />
+        <div style={{ textAlign: "center" }}>
+          <div style={{ fontSize: 13, color: "rgba(255,255,255,.7)", fontWeight: 600, letterSpacing: ".08em" }}>TOTAL WALLET AMOUNT</div>
+          <div style={{ fontSize: 44, fontWeight: 800, color: "#fff", margin: "4px 0 16px" }}>Rs {user.wallet}</div>
+          <button className="mc-btn" style={{ width: "100%", background: "#fff", color: C.primaryDk, border: "none", borderRadius: 14, padding: "15px", fontSize: 15.5, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }} onClick={() => alert(user.wallet < MIN_WITHDRAWAL ? `A minimum of Rs ${MIN_WITHDRAWAL} is required to withdraw.` : "Opening withdrawal…")}>
+            {user.wallet < MIN_WITHDRAWAL && <Lock size={17} />} Withdraw Amount
+          </button>
+        </div>
+      </div>
+
+      <div style={{ margin: "0 16px", background: C.mint, borderRadius: 16, padding: "14px 18px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ fontSize: 15, fontWeight: 800, color: C.primaryDk }}>Min Withdrawal Limit</div>
+        <div style={{ fontSize: 20, fontWeight: 800, color: C.primaryDk }}>Rs {MIN_WITHDRAWAL}</div>
+      </div>
+
+      <div style={{ display: "flex", gap: 12, padding: "16px 16px 0" }}>
+        <SubWallet icon={<Wallet size={20} />} title="Cashback" />
+        <SubWallet icon={<Users size={20} />} title="Referral" />
+      </div>
+
+      <div style={{ margin: "16px", background: C.surface, border: `1px solid ${C.line}`, borderRadius: 20, padding: "18px", boxShadow: shadowSm }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ fontSize: 15, fontWeight: 800 }}>Last Withdrawal Status</div>
+          <div style={{ fontSize: 12, color: C.faint }}>No withdrawals yet</div>
+        </div>
+        <div style={{ fontSize: 13.5, color: C.sub, marginTop: 10 }}>Your withdrawal history will appear here once you make your first withdrawal.</div>
+        <div style={{ height: 1, background: C.line, margin: "16px 0 12px" }} />
+        <div style={{ display: "flex" }}>
+          <button className="mc-btn" style={{ flex: 1, background: "transparent", border: "none", color: C.primary, fontWeight: 700, fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontFamily: "inherit" }} onClick={() => alert("Opening support ticket…")}><Ticket size={17} /> Raise Ticket</button>
+          <div style={{ width: 1, background: C.line }} />
+          <button className="mc-btn" style={{ flex: 1, background: "transparent", border: "none", color: C.primary, fontWeight: 700, fontSize: 14, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontFamily: "inherit" }} onClick={() => alert("Opening history…")}><History size={17} /> History</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ==================== PROFILE ====================
+function ProfileScreen({ user, onMenu, onLogout, onEdit }) {
+  const items = [
+    { icon: <Gift size={20} color={C.primary} />, label: "Refer & Earn", sub: `Code: ${user.referCode}`, onClick: () => alert("Referral code copied!") },
+    { icon: <ShieldCheck size={20} color={C.primary} />, label: "KYC Verification", sub: "Verify to withdraw faster", onClick: () => alert("KYC verification coming soon!") },
+    { icon: <MessageCircle size={20} color={C.primary} />, label: "Support", sub: "Help & contact", onClick: () => alert("Support: support@mintcash.app") },
+    { icon: <FileText size={20} color={C.primary} />, label: "Terms & Privacy", sub: "Read our policies", onClick: () => alert("Terms & Privacy:\n\n1. Your data is secure\n2. Minimum withdrawal Rs " + MIN_WITHDRAWAL + "\n3. Fraudulent submissions will be banned") },
+    { icon: <Star size={20} color={C.primary} />, label: "Rate App", sub: "Enjoying MintCash?", onClick: () => alert("Thanks for your support!") },
+  ];
+  const Stat = ({ v, l }) => (
+    <div style={{ ...S.statCard, flex: 1, textAlign: "center" }}>
+      <div style={{ fontSize: 22, fontWeight: 800, color: C.primaryDk }}>{v}</div>
+      <div style={{ fontSize: 12, color: C.faint, marginTop: 2 }}>{l}</div>
+    </div>
+  );
+  return (
+    <div style={S.screen} className="mc-fade">
+      <div style={S.header}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={S.iconBtn} onClick={onMenu}><Menu size={20} /></div>
+          <div style={{ fontSize: 18, fontWeight: 800 }}>Profile</div>
+        </div>
+      </div>
+
+      <div style={{ textAlign: "center", padding: "20px 20px 0" }}>
+        <div style={{ position: "relative", width: 86, margin: "0 auto" }}>
+          {user.photo ? (
+            <img src={user.photo} alt="" style={{ width: 86, height: 86, borderRadius: "50%", objectFit: "cover", boxShadow: "0 10px 24px rgba(15,169,104,.3)" }} />
+          ) : (
+            <div style={{ width: 86, height: 86, borderRadius: "50%", background: "linear-gradient(150deg,#0B7A4B,#2FD08A)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", boxShadow: "0 10px 24px rgba(15,169,104,.3)" }}><User size={42} /></div>
+          )}
+          <div style={{ position: "absolute", bottom: 0, right: 0, ...S.iconBtn, width: 32, height: 32, cursor: "pointer" }} onClick={onEdit}><Pencil size={14} /></div>
+        </div>
+        <div style={{ fontSize: 20, fontWeight: 800, marginTop: 12 }}>{user.name}</div>
+        <div style={{ fontSize: 14, color: C.sub }}>+91 {user.phone}</div>
+      </div>
+
+      <div style={{ display: "flex", gap: 12, padding: "18px 16px" }}>
+        <Stat v={`Rs ${user.totalEarned}`} l="Earned" />
+        <Stat v={user.offersDone} l="Offers" />
+        <Stat v={`Rs ${user.wallet}`} l="Wallet" />
+      </div>
+
+      <div style={{ margin: "0 16px", background: C.surface, border: `1px solid ${C.line}`, borderRadius: 20, boxShadow: shadowSm, overflow: "hidden" }}>
+        {items.map((it, i) => (
+          <div key={i} className="mc-row" onClick={it.onClick} style={{ display: "flex", alignItems: "center", gap: 14, padding: "15px 16px", cursor: "pointer", borderBottom: i < items.length - 1 ? `1px solid ${C.line}` : "none" }}>
+            <div style={{ width: 40, height: 40, borderRadius: 12, background: C.mint, display: "flex", alignItems: "center", justifyContent: "center" }}>{it.icon}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 14.5, fontWeight: 700 }}>{it.label}</div>
+              <div style={{ fontSize: 12, color: C.faint }}>{it.sub}</div>
+            </div>
+            <ChevronRight size={20} color={C.faint} />
+          </div>
+        ))}
+      </div>
+
+      <div style={{ padding: "18px 16px" }}>
+        <button className="mc-btn" onClick={onLogout} style={{ width: "100%", background: C.surface, border: `1.5px solid #F6CFD5`, color: C.red, borderRadius: 16, padding: "15px", fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}><LogOut size={18} /> Log Out</button>
+      </div>
+    </div>
+  );
+}
+
+// ==================== APP ====================
+function App() {
+  const [screen, setScreen] = useState("splash");
+  const [user, setUser] = useState(null);
+  const [tab, setTab] = useState("home");
+  const [drawer, setDrawer] = useState(false);
+  const [offersOpen, setOffersOpen] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [editProfile, setEditProfile] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setScreen("auth"), 1900);
+    return () => clearTimeout(t);
+  }, []);
+
+  const Shell = ({ children }) => (<div className="mc-root"><style>{GLOBAL_CSS}</style>{children}</div>);
+
+  const goNav = (t) => { setDrawer(false); setSelected(null); setOffersOpen(false); if (t === "offers") setOffersOpen(true); else setTab(t); };
+  const logout = () => { setUser(null); setDrawer(false); setScreen("auth"); setTab("home"); setEditProfile(false); setSelected(null); setOffersOpen(false); };
+  const openEditProfile = () => { setDrawer(false); setEditProfile(true); };
+
+  if (screen === "splash") {
+    return (
+      <Shell>
+        <div style={{ ...S.app, minHeight: "100vh", background: "linear-gradient(160deg,#0B7A4B,#10A968 70%,#2FD08A)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <div style={{ textAlign: "center" }}>
+            <div style={{ width: 96, height: 96, borderRadius: 28, margin: "0 auto 18px", background: "rgba(255,255,255,.16)", display: "flex", alignItems: "center", justifyContent: "center", animation: "mcFloat 2.4s ease-in-out infinite" }}><Sprout size={52} color="#fff" /></div>
+            <div style={{ fontSize: 38, fontWeight: 800, color: "#fff" }}>Mint<span style={{ color: "#BFF3D7" }}>Cash</span></div>
+            <div style={{ color: "rgba(255,255,255,.85)", marginTop: 4, fontSize: 15, fontWeight: 600, letterSpacing: 1 }}>Play · Earn · Repeat</div>
+            <div style={{ marginTop: 26, display: "flex", gap: 7, justifyContent: "center" }}>
+              {[0, 1, 2].map((i) => <div key={i} style={{ width: 9, height: 9, borderRadius: "50%", background: "#fff", animation: `mcDot 1.2s ease-in-out ${i * 0.18}s infinite` }} />)}
+            </div>
+          </div>
+        </div>
+      </Shell>
+    );
+  }
+
+  if (screen === "auth") {
+    return <Shell><div style={S.app}><AuthScreen onLogin={(u) => { setUser(u); setScreen("main"); }} /></div></Shell>;
+  }
+
+  if (editProfile) return <Shell><div style={S.app}><EditProfileScreen user={user} onSave={(u) => { setUser(u); setEditProfile(false); }} onBack={() => setEditProfile(false)} /></div></Shell>;
+
+  if (selected) return <Shell><div style={S.app}><OfferDetail offer={selected} user={user} onBack={() => setSelected(null)} /></div></Shell>;
+  if (offersOpen) return <Shell><div style={S.app}><OffersList onBack={() => setOffersOpen(false)} onOpen={setSelected} /></div></Shell>;
+
+  const nav = [
+    { id: "home", icon: HomeIcon, label: "Home" },
+    { id: "share", icon: Share2, label: "Share & Earn" },
+    { id: "wallet", icon: Wallet, label: "Wallet" },
+    { id: "profile", icon: User, label: "Profile" },
+  ];
+
+  return (
+    <Shell>
+      <div style={S.app}>
+        {tab === "home" && <Home user={user} onMenu={() => setDrawer(true)} onOpenOffers={() => setOffersOpen(true)} onOpenOffer={setSelected} />}
+        {tab === "share" && <ShareEarn user={user} onMenu={() => setDrawer(true)} />}
+        {tab === "wallet" && <WalletScreen user={user} onMenu={() => setDrawer(true)} />}
+        {tab === "profile" && <ProfileScreen user={user} onMenu={() => setDrawer(true)} onLogout={logout} onEdit={openEditProfile} />}
+
+        <div style={{ position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 440, background: "rgba(255,255,255,.9)", backdropFilter: "blur(20px)", WebkitBackdropFilter: "blur(20px)", borderTop: `1px solid ${C.line}`, display: "flex", justifyContent: "space-around", padding: "10px 0 22px", zIndex: 200 }}>
+          {nav.map((n) => {
+            const active = tab === n.id;
+            const Icon = n.icon;
+            return (
+              <div key={n.id} onClick={() => { setTab(n.id); }} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, cursor: "pointer", padding: "2px 10px" }}>
+                <Icon size={23} color={active ? C.primary : C.faint} strokeWidth={active ? 2.6 : 2} fill={active ? C.mint : "none"} />
+                <div style={{ fontSize: 10.5, fontWeight: 700, color: active ? C.primaryDk : C.faint }}>{n.label}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        {drawer && <Drawer user={user} onClose={() => setDrawer(false)} onNav={goNav} onLogout={logout} onEdit={openEditProfile} />}
+      </div>
+    </Shell>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
